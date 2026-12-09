@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FD Performance · Sorteo kits Vonixx</title>
+<style>
+  :root { --azul:#2F7BFF; --azul2:#8FC1FF; --fondo:#05070D; --panel:#0D1526; --borde:#22355C; --verde:#25D366; --amarillo:#FFC53D; --rojo:#FF3B4E; --texto:#EAF0FA; --gris:#8A9BB8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI", Roboto, Arial, sans-serif; color:var(--texto); background: radial-gradient(ellipse at 50% 0%, #10203F 0%, var(--fondo) 60%) fixed; min-height:100vh; }
+  header { display:flex; align-items:center; gap:22px; padding:16px 26px; border-bottom:1px solid var(--borde); flex-wrap:wrap; }
+  .logo { font-family:"Arial Black", Arial, sans-serif; font-style:italic; line-height:.9; }
+  .logo .fd { font-size:42px; letter-spacing:-3px; } .logo .fd b { color:var(--azul); }
+  .logo .perf { font-size:12px; letter-spacing:3px; font-style:normal; color:#cfd6e2; }
+  h1 { margin:0; font-family:"Arial Black", Arial, sans-serif; font-size:24px; text-transform:uppercase; }
+  h1 span { color:var(--azul2); }
+  .sub { color:var(--gris); font-size:14px; margin-top:4px; }
+  .stats { display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; }
+  .stat { background:var(--panel); border:1px solid var(--borde); border-radius:12px; padding:7px 14px; min-width:96px; }
+  .stat .n { font-family:"Arial Black", Arial, sans-serif; font-size:20px; }
+  .stat .l { font-size:11px; color:var(--gris); text-transform:uppercase; letter-spacing:1px; }
+  .usuario { font-size:13px; color:var(--gris); display:flex; gap:10px; align-items:center; }
+  .usuario b { color:#fff; }
+  main { display:grid; grid-template-columns: 1fr 370px; gap:20px; padding:20px 26px; }
+  .publico main { grid-template-columns: 1fr 330px; }
+  @media (max-width: 1000px) { main, .publico main { grid-template-columns: 1fr; } .publico .panel { order:-1; position:static; } }
+  .barra { display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+  input, select { background:#0A1120; border:1px solid var(--borde); color:var(--texto); border-radius:10px; padding:10px 12px; font-size:16px; font-family:inherit; width:100%; }
+  .barra input { width:250px; }
+  button { cursor:pointer; border:none; border-radius:10px; padding:10px 16px; font-weight:700; font-size:14px; font-family:inherit; color:#fff; background:#1C2A47; }
+  button:hover { filter:brightness(1.2); } button:disabled { opacity:.5; cursor:wait; }
+  button.azul { background:var(--azul); } button.verde { background:var(--verde); } button.rojo { background:#7A1E2A; } button.chico { padding:6px 10px; font-size:12px; }
+  .leyenda { display:flex; gap:14px; font-size:13px; color:var(--gris); margin-left:auto; flex-wrap:wrap; }
+  .leyenda i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .grilla { display:grid; grid-template-columns: repeat(15, 1fr); gap:6px; }
+  .c { aspect-ratio: 1.25; border-radius:9px; display:flex; align-items:center; justify-content:center; font-family:"Arial Black", Arial, sans-serif; font-size:15px; user-select:none; position:relative;
+       background:linear-gradient(180deg, rgba(30,60,120,.55), rgba(10,20,45,.85)); border:2px solid rgba(90,150,255,.55); transition: transform .08s; }
+  .vendedor .c { cursor:pointer; } .vendedor .c:hover { transform: scale(1.08); z-index:2; }
+  .c.res { background:rgba(90,70,10,.85); border-color:var(--amarillo); color:#FFE7A6; }
+  .c.pag { background:rgba(10,70,35,.9); border-color:var(--verde); color:#BFF5D3; }
+  .c.vend { background:rgba(40,8,12,.9); border-color:#7A1E2A; color:#6B4A50; }
+  .c.vend::after { content:"✕"; position:absolute; color:var(--rojo); font-size:30px; font-family:Arial; }
+  .c.sel { outline:3px solid #fff; outline-offset:1px; }
+  .c.oculto { opacity:.15; }
+  @media (max-width: 700px) { .grilla { grid-template-columns: repeat(10, 1fr); gap:4px; } .c { font-size:12px; border-radius:7px; } header, main { padding:12px; } .stats { margin-left:0; } .barra input { width:100%; } .c.vend::after { font-size:22px; } }
+  .panel { background:var(--panel); border:1px solid var(--borde); border-radius:16px; padding:18px; position:sticky; top:14px; align-self:start; }
+  .panel h2 { margin:0 0 6px; font-size:18px; }
+  .nums { font-family:"Arial Black", Arial, sans-serif; color:var(--azul2); font-size:20px; margin-bottom:10px; word-break:break-word; }
+  label { display:block; font-size:12px; color:var(--gris); text-transform:uppercase; letter-spacing:1px; margin:10px 0 4px; }
+  .fila { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; } .fila button { flex:1; }
+  .vacio { color:var(--gris); font-size:14px; line-height:1.55; }
+  .compradores { margin-top:16px; max-height:320px; overflow:auto; border-top:1px solid var(--borde); padding-top:10px; }
+  .comp { padding:8px 6px; border-bottom:1px solid #16233d; font-size:14px; cursor:pointer; }
+  .comp:hover { background:#13203a; } .comp b { color:#fff; } .comp small { color:var(--gris); }
+  .tag { font-size:11px; padding:2px 7px; border-radius:6px; margin-left:6px; font-weight:700; }
+  .tag.pag { background:#0f4d2a; color:#9df0bd; } .tag.res { background:#5a4708; color:#ffe08a; }
+  .pie { padding:0 26px 30px; color:var(--gris); font-size:13px; }
+  .pie a { color:var(--gris); }
+  #aviso { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#0f4d2a; color:#fff; padding:10px 18px; border-radius:10px; display:none; font-weight:700; z-index:20; }
+  #aviso.error { background:#7A1E2A; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:10; padding:16px; }
+  #modal .caja { background:var(--panel); border:1px solid var(--borde); border-radius:16px; padding:22px; width:100%; max-width:420px; max-height:90vh; overflow:auto; }
+  #modal h2 { margin:0 0 8px; }
+  .premios { display:grid; gap:10px; margin:12px 0; }
+  .premio { background:#0A1120; border:1px solid var(--borde); border-radius:12px; padding:10px 12px; font-size:14px; }
+  .premio b { color:var(--azul2); font-family:"Arial Black", Arial; }
+  .grande { font-family:"Arial Black", Arial; font-size:44px; }
+  .sincro { font-size:12px; color:var(--gris); }
+</style>
+</head>
+<body class="publico">
+<header>
+  <div class="logo"><div class="fd">F<b>D</b></div><div class="perf">PERFORMANCE</div></div>
+  <div>
+    <h1>Sorteo <span>kits Vonixx</span></h1>
+    <div class="sub">300 números · $3.500 c/u · sorteo 1° de enero 2027, en vivo por Instagram</div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <section>
+    <div class="barra" id="barra"></div>
+    <div class="grilla" id="grilla"><div class="vacio">Cargando números…</div></div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+</main>
+
+<div class="pie" id="pie"></div>
+<div id="modal"><div class="caja" id="caja"></div></div>
+<div id="aviso"></div>
+
+<script>
+// ===== Configuración =====
+const OWNER = 'adriicivic2008-cyber', WEB = 'fd-sorteo', DATOS = 'fd-sorteo-datos';
+const TOTAL = 300, PRECIO = 3500;
+
+let TOKEN = localStorage.getItem('fd-token') || '', VENDEDOR = localStorage.getItem('fd-vendedor') || '';
+let datos = {}, shaDatos = null, vendidosPub = [], sel = new Set(), editKey = null, cargado = false;
+const $ = (id) => document.getElementById(id);
+const n3 = (n) => String(n).padStart(3, '0');
+const pesos = (v) => '$' + v.toLocaleString('es-AR');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const claveDe = (d) => d.tel || d.nombre;
+const modoVendedor = () => !!TOKEN;
+function avisar(t, error) { const a = $('aviso'); a.textContent = t; a.className = error ? 'error' : ''; a.style.display = 'block'; clearTimeout(a._t); a._t = setTimeout(() => a.style.display = 'none', error ? 5000 : 2400); }
+
+// ===== GitHub =====
+const b64e = (s) => { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); };
+const b64d = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+async function gh(ruta, opciones = {}, token = TOKEN) {
+  const h = {Accept: 'application/vnd.github+json'}; if (token) h.Authorization = 'Bearer ' + token;
+  return fetch('https://api.github.com' + ruta, {cache: 'no-store', ...opciones, headers: {...h, ...(opciones.headers || {})}});
+}
+async function leer(repo, archivo, token = TOKEN) {
+  const r = await gh(`/repos/${OWNER}/${repo}/contents/${archivo}`, {}, token);
+  if (r.status === 404) return {json: null, sha: null};
+  if (r.status === 401) throw new Error('token');
+  if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+  const j = await r.json(); return {json: JSON.parse(b64d(j.content) || 'null'), sha: j.sha};
+}
+async function escribir(repo, archivo, obj, sha, mensaje, token = TOKEN) {
+  const cuerpo = {message: mensaje, content: b64e(JSON.stringify(obj, null, 1))}; if (sha) cuerpo.sha = sha;
+  const r = await gh(`/repos/${OWNER}/${repo}/contents/${archivo}`, {method: 'PUT', body: JSON.stringify(cuerpo)}, token);
+  if (r.ok) return true;
+  if (r.status === 409 || r.status === 422) return false;   // alguien guardó justo antes: se reintenta
+  if (r.status === 401 || r.status === 403) throw new Error('El token no tiene permiso para escribir en ' + repo);
+  throw new Error('GitHub respondió ' + r.status);
+}
+
+// ===== Carga =====
+async function cargarVentas() {
+  const {json, sha} = await leer(DATOS, 'ventas.json');
+  datos = json || {}; shaDatos = sha; cargado = true;
+}
+async function cargarPublico() {
+  try { const {json} = await leer(WEB, 'vendidos.json', ''); vendidosPub = (json && json.vendidos) || []; }
+  catch (e) { try { const r = await fetch('vendidos.json?t=' + Date.now(), {cache: 'no-store'}); vendidosPub = (await r.json()).vendidos || []; } catch (e2) {} }
+  cargado = true;
+}
+async function refrescar(silencioso) {
+  try {
+    if (modoVendedor()) await cargarVentas(); else await cargarPublico();
+    pintarGrilla(); pintarStats(); if (!sel.size || !silencioso) panel();
+    $('sincro') && ($('sincro').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
+  } catch (e) {
+    if (e.message === 'token') { avisar('Tu acceso venció o se cambió el token. Volvé a ingresar.', true); salir(); return; }
+    if (!silencioso) avisar('Sin conexión con GitHub: ' + e.message, true);
+  }
+}
+
+// ===== Pintar =====
+function armarPagina() {
+  document.body.className = modoVendedor() ? 'vendedor' : 'publico';
+  if (modoVendedor()) {
+    $('barra').innerHTML = `<input id="buscar" placeholder="Buscar nombre, teléfono o número…"><button onclick="limpiarSel()">Limpiar</button>
+      <button class="azul" onclick="bajarTablero()">⬇ Tablero para historia</button>
+      <div class="leyenda"><span><i style="background:#1E3C78"></i>Libre</span><span><i style="background:var(--amarillo)"></i>Reservado</span><span><i style="background:var(--verde)"></i>Pagado</span></div>`;
+    $('buscar').oninput = pintarGrilla;
+    $('pie').innerHTML = `<div class="usuario">Vendedor: <b>${esc(VENDEDOR)}</b> · <span id="sincro"></span>
+      <button class="chico" onclick="exportarCSV()">⬇ Planilla (Excel)</button><button class="chico" onclick="salir()">Salir</button></div>`;
+  } else {
+    $('barra').innerHTML = `<div class="leyenda" style="margin-left:0"><span><i style="background:#1E3C78"></i>Libre</span><span style="color:var(--rojo)">✕ Vendido</span></div>`;
+    $('pie').innerHTML = `<span id="sincro"></span> · <a href="#" onclick="ingresar();return false">Ingreso vendedores</a>`;
+  }
+}
+function estadoDe(n) {
+  if (modoVendedor()) return datos[n] ? datos[n].estado : '';
+  return vendidosPub.includes(n) ? 'vend' : '';
+}
+function pintarGrilla() {
+  const q = ($('buscar') && $('buscar').value.trim().toLowerCase()) || '';
+  const g = $('grilla'), frag = document.createDocumentFragment();
+  for (let n = 1; n <= TOTAL; n++) {
+    const d = modoVendedor() ? datos[n] : null, est = estadoDe(n), el = document.createElement('div');
+    el.className = 'c' + (est ? ' ' + est : '') + (sel.has(n) ? ' sel' : '');
+    if (q && !(n3(n).includes(q) || (d && ((d.nombre || '').toLowerCase().includes(q) || (d.tel || '').includes(q))))) el.classList.add('oculto');
+    el.textContent = n3(n);
+    if (modoVendedor()) { el.title = d ? `${d.nombre} · ${d.estado === 'pag' ? 'pagado' : 'reservado'} · vendió ${d.vendedor || '?'}` : 'Libre'; el.onclick = (e) => tocar(n, e.shiftKey || e.ctrlKey || e.metaKey); }
+    frag.appendChild(el);
+  }
+  g.innerHTML = ''; g.appendChild(frag);
+}
+function pintarStats() {
+  if (modoVendedor()) {
+    const v = Object.values(datos), pag = v.filter((d) => d.estado === 'pag').length, res = v.filter((d) => d.estado === 'res').length;
+    $('stats').innerHTML = [['Pagados', pag], ['Reservados', res], ['Libres', TOTAL - pag - res], ['Cobrado', pesos(pag * PRECIO)], ['Por cobrar', pesos(res * PRECIO)]]
+      .map(([l, n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  } else {
+    $('stats').innerHTML = `<div class="stat"><div class="n">${TOTAL - vendidosPub.length}</div><div class="l">Quedan libres</div></div>`;
+  }
+}
+
+function panel() {
+  const p = $('panel');
+  if (!modoVendedor()) {
+    p.innerHTML = `<h2>¿Cómo participo?</h2>
+      <div class="vacio">1. Elegí uno o más números <b style="color:#fff">libres</b> de la grilla.<br>2. Escribinos por WhatsApp con los números que querés.<br>3. Pagás y te mandamos tu comprobante.</div>
+      <div style="margin:14px 0 4px;color:var(--gris);font-size:13px">CADA NÚMERO</div><div class="grande">$3.500</div>
+      <div class="premios"><div class="premio"><b>1er premio</b> · Kit Vonixx completo</div><div class="premio"><b>2do premio</b> · Kit Vonixx</div></div>
+      <div class="vacio">Sorteamos el <b style="color:#fff">1° de enero de 2027</b> en vivo por Instagram.</div>`;
+    return;
+  }
+  const nums = [...sel].sort((a, b) => a - b);
+  if (!nums.length) {
+    p.innerHTML = `<h2>Vender números</h2><div class="vacio">Tocá un número libre para venderlo. Para varios a la misma persona, tocá los libres uno tras otro.<br><br>Tocá un número vendido para ver a su comprador, cobrarle o mandarle el comprobante.</div>${listaCompradores()}`;
+    return;
+  }
+  const d = datos[nums[0]] || {}, vendidos = nums.some((n) => datos[n]);
+  p.innerHTML = `
+    <h2>${vendidos ? 'Comprador' : 'Nueva venta'} · ${nums.length} número${nums.length > 1 ? 's' : ''}</h2>
+    <div class="nums">${nums.map(n3).join(' · ')}</div>
+    <div style="color:var(--gris);font-size:14px">Total: <b style="color:#fff">${pesos(nums.length * PRECIO)}</b>${d.vendedor ? ' · vendió <b style="color:#fff">' + esc(d.vendedor) + '</b>' : ''}</div>
+    <label>Nombre y apellido</label><input id="fNombre" value="${esc(d.nombre)}" placeholder="Ej: Juan Pérez">
+    <label>WhatsApp</label><input id="fTel" value="${esc(d.tel)}" placeholder="Ej: 11 2345 6789" inputmode="tel">
+    <label>Estado</label>
+    <select id="fEstado"><option value="res" ${d.estado !== 'pag' ? 'selected' : ''}>Reservado (falta pagar)</option><option value="pag" ${d.estado === 'pag' ? 'selected' : ''}>Pagado</option></select>
+    <label>Medio de pago</label>
+    <select id="fMedio">${['Transferencia', 'Mercado Pago', 'Efectivo'].map((m) => `<option ${d.medio === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+    <label>Nota</label><input id="fNota" value="${esc(d.nota)}" placeholder="Opcional">
+    <div class="fila"><button class="azul" id="bGuardar" onclick="guardarVenta()">💾 Guardar</button>${vendidos ? '<button class="rojo" onclick="liberar()">Liberar</button>' : ''}</div>
+    ${vendidos ? `<div class="fila"><button class="verde" onclick="comprobante(true)">🧾 Comprobante + WhatsApp</button></div><div class="fila"><button onclick="comprobante(false)">⬇ Solo bajar comprobante</button></div>` : ''}
+    ${listaCompradores()}`;
+}
+function listaCompradores() {
+  const grupos = {};
+  for (const [n, d] of Object.entries(datos)) { const k = claveDe(d); (grupos[k] = grupos[k] || {d, nums: []}).nums.push(+n); }
+  const filas = Object.values(grupos).sort((a, b) => (b.d.fecha || '').localeCompare(a.d.fecha || ''));
+  if (!filas.length) return '';
+  return `<div class="compradores"><div style="font-size:12px;color:var(--gris);letter-spacing:1px;margin-bottom:6px">COMPRADORES (${filas.length})</div>` +
+    filas.map((g) => `<div class="comp" onclick="tocar(${g.nums[0]}, false)"><b>${esc(g.d.nombre)}</b><span class="tag ${g.d.estado}">${g.d.estado === 'pag' ? 'PAGADO' : 'RESERVADO'}</span><br><small>${g.nums.sort((a, b) => a - b).map(n3).join(', ')} · ${esc(g.d.tel)} · ${esc(g.d.vendedor || '')}</small></div>`).join('') + '</div>';
+}
+
+function tocar(n, sumar) {
+  const d = datos[n];
+  if (d && !sumar) { editKey = claveDe(d); sel = new Set(numerosDe(editKey)); }
+  else if (!d && (sumar || (sel.size && [...sel].every((x) => !datos[x])))) { sel.has(n) ? sel.delete(n) : sel.add(n); if (!sel.size) editKey = null; }
+  else if (!d) { sel = new Set([n]); editKey = null; }
+  else { sel.has(n) ? sel.delete(n) : sel.add(n); }
+  pintarGrilla(); panel();
+  if (innerWidth < 1000) $('panel').scrollIntoView({behavior: 'smooth'});
+}
+function numerosDe(clave) { return Object.entries(datos).filter(([, d]) => claveDe(d) === clave).map(([n]) => +n).sort((a, b) => a - b); }
+function limpiarSel() { sel.clear(); editKey = null; $('buscar') && ($('buscar').value = ''); pintarGrilla(); panel(); }
+
+// ===== Guardar (con control de choques entre vendedores) =====
+async function conBoton(fn) {
+  document.querySelectorAll('.panel button').forEach((b) => b.disabled = true);
+  try { await fn(); } catch (e) { avisar(e.message, true); }
+  document.querySelectorAll('.panel button').forEach((b) => b.disabled = false);
+}
+async function publicarVendidos() {
+  const vendidos = Object.keys(datos).map(Number).sort((a, b) => a - b);
+  for (let i = 0; i < 4; i++) {
+    const {sha} = await leer(WEB, 'vendidos.json');
+    if (await escribir(WEB, 'vendidos.json', {vendidos, actualizado: new Date().toISOString()}, sha, `Tablero: quedan ${TOTAL - vendidos.length}`)) return;
+  }
+}
+function guardarVenta() {
+  const nombre = $('fNombre').value.trim(), tel = $('fTel').value.trim();
+  if (!nombre) { alert('Poné el nombre del comprador.'); return; }
+  const nums = [...sel], estado = $('fEstado').value, medio = $('fMedio').value, nota = $('fNota').value.trim();
+  return conBoton(async () => {
+    for (let intento = 0; intento < 5; intento++) {
+      await cargarVentas();
+      const choque = nums.filter((n) => datos[n] && claveDe(datos[n]) !== editKey);
+      if (choque.length) {
+        const o = datos[choque[0]];
+        alert(`El ${choque.map(n3).join(', ')} ya lo vendió ${o.vendedor || 'otro vendedor'} a ${o.nombre}. Elegí otro número.`);
+        choque.forEach((n) => sel.delete(n)); pintarGrilla(); pintarStats(); panel(); return;
+      }
+      const ahora = new Date().toISOString();
+      for (const n of nums) {
+        const viejo = datos[n] || {};
+        datos[n] = {nombre, tel, estado, medio, nota, fecha: viejo.fecha || ahora, codigo: viejo.codigo || codigo(n, nombre), vendedor: viejo.vendedor || VENDEDOR, actualizado: ahora, por: VENDEDOR};
+      }
+      if (await escribir(DATOS, 'ventas.json', datos, shaDatos, `${estado === 'pag' ? 'Pagado' : 'Reserva'} ${nums.map(n3).join(',')} · ${nombre} · ${VENDEDOR}`)) {
+        await publicarVendidos();
+        editKey = tel || nombre; avisar('Guardado ✔ (ya lo ven todos)'); pintarGrilla(); pintarStats(); panel(); return;
+      }
+    }
+    throw new Error('No se pudo guardar: probá de nuevo.');
+  });
+}
+function liberar() {
+  const nums = [...sel].filter((n) => datos[n]);
+  if (!confirm('¿Liberar ' + nums.map(n3).join(', ') + '? Se borra el comprador de esos números.')) return;
+  return conBoton(async () => {
+    for (let intento = 0; intento < 5; intento++) {
+      await cargarVentas();
+      for (const n of nums) delete datos[n];
+      if (await escribir(DATOS, 'ventas.json', datos, shaDatos, `Liberado ${nums.map(n3).join(',')} · ${VENDEDOR}`)) {
+        await publicarVendidos(); sel.clear(); editKey = null; avisar('Liberado'); pintarGrilla(); pintarStats(); panel(); return;
+      }
+    }
+    throw new Error('No se pudo liberar: probá de nuevo.');
+  });
+}
+function codigo(n, nombre) {
+  let h = 2166136261; for (const c of n + nombre + Date.now() + Math.random()) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return 'FD-' + (h >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+}
+
+// ===== Ingreso de vendedores (el token viaja cifrado con la clave del equipo) =====
+async function derivar(clave, sal) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt: sal, iterations: 250000, hash: 'SHA-256'}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+}
+const aB64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function cifrar(texto, clave) {
+  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await derivar(clave, sal), new TextEncoder().encode(texto));
+  return {sal: aB64(sal), iv: aB64(iv), ct: aB64(ct)};
+}
+async function descifrar(c, clave) {
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: deB64(c.iv)}, await derivar(clave, deB64(c.sal)), deB64(c.ct));
+  return new TextDecoder().decode(pt);
+}
+function modal(html) { $('caja').innerHTML = html; $('modal').style.display = 'flex'; }
+function cerrarModal() { $('modal').style.display = 'none'; }
+async function ingresar() {
+  modal('<div class="vacio">Cargando…</div>');
+  let config = null;
+  try { config = (await leer(WEB, 'config.json', '')).json; } catch (e) { try { config = await (await fetch('config.json?t=' + Date.now())).json(); } catch (e2) {} }
+  if (!config) {
+    modal(`<h2>Configuración inicial</h2>
+      <div class="vacio">Esto se hace una sola vez. Pegá el token de GitHub y elegí la clave que van a usar los vendedores.</div>
+      <label>Tu nombre</label><input id="iNombre" value="${esc(VENDEDOR)}">
+      <label>Token de GitHub</label><input id="iToken" type="password" autocomplete="off">
+      <label>Clave para los vendedores</label><input id="iClave" type="password" autocomplete="new-password">
+      <label>Repetí la clave</label><input id="iClave2" type="password" autocomplete="new-password">
+      <div class="fila"><button onclick="cerrarModal()">Cancelar</button><button class="azul" id="bOk" onclick="configurar()">Guardar</button></div>`);
+    return;
+  }
+  window._config = config;
+  modal(`<h2>Ingreso vendedores</h2>
+    <label>Tu nombre</label><input id="iNombre" value="${esc(VENDEDOR)}" placeholder="Así queda registrado quién vendió">
+    <label>Clave del equipo</label><input id="iClave" type="password" onkeydown="if(event.key==='Enter')entrar()">
+    <div class="fila"><button onclick="cerrarModal()">Cancelar</button><button class="azul" id="bOk" onclick="entrar()">Entrar</button></div>`);
+}
+async function entrar() {
+  const nombre = $('iNombre').value.trim(), clave = $('iClave').value;
+  if (!nombre) { alert('Poné tu nombre.'); return; }
+  $('bOk').disabled = true;
+  try { TOKEN = await descifrar(window._config, clave); }
+  catch (e) { $('bOk').disabled = false; alert('Clave incorrecta.'); return; }
+  VENDEDOR = nombre; localStorage.setItem('fd-token', TOKEN); localStorage.setItem('fd-vendedor', VENDEDOR);
+  cerrarModal(); iniciar();
+}
+async function configurar() {
+  const nombre = $('iNombre').value.trim(), token = $('iToken').value.trim(), c1 = $('iClave').value, c2 = $('iClave2').value;
+  if (!nombre || !token) { alert('Completá tu nombre y el token.'); return; }
+  if (c1.length < 6) { alert('La clave tiene que tener al menos 6 caracteres.'); return; }
+  if (c1 !== c2) { alert('Las claves no coinciden.'); return; }
+  $('bOk').disabled = true;
+  try {
+    const v = await leer(DATOS, 'ventas.json', token);                       // prueba lectura del repo privado
+    if (!v.sha && !(await escribir(DATOS, 'ventas.json', {}, null, 'Inicio de ventas', token))) throw new Error('No se pudo crear ventas.json');
+    if (!(await escribir(WEB, 'config.json', await cifrar(token, c1), null, 'Configuración de vendedores', token))) throw new Error('Ya había una configuración: recargá la página.');
+  } catch (e) {
+    $('bOk').disabled = false;
+    alert(e.message === 'token' ? 'El token no es válido o no tiene acceso a fd-sorteo-datos.' : e.message); return;
+  }
+  TOKEN = token; VENDEDOR = nombre; localStorage.setItem('fd-token', TOKEN); localStorage.setItem('fd-vendedor', VENDEDOR);
+  cerrarModal(); avisar('Listo: pasales el link y la clave a los vendedores'); iniciar();
+}
+function salir() { localStorage.removeItem('fd-token'); TOKEN = ''; sel.clear(); editKey = null; datos = {}; iniciar(); }
+
+// ===== Comprobante (imagen 1080x1350) =====
+function cromo(ctx, y0, y1, azul) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  if (azul) { g.addColorStop(0, '#BFE0FF'); g.addColorStop(.45, '#4A95FF'); g.addColorStop(.55, '#0D3FB0'); g.addColorStop(1, '#6FB0FF'); }
+  else { g.addColorStop(0, '#FFFFFF'); g.addColorStop(.45, '#D9DEE6'); g.addColorStop(.55, '#8E97A6'); g.addColorStop(1, '#EEF1F5'); }
+  return g;
+}
+function hexagonos(ctx, alfa) {
+  ctx.save(); ctx.strokeStyle = `rgba(234,242,255,${alfa})`; ctx.lineWidth = 5; ctx.shadowColor = 'rgba(140,190,255,.6)'; ctx.shadowBlur = 12;
+  for (let r = 0; r < 14; r++) for (let c = 0; c < 8; c++) {
+    const cx = c * 190 + (r % 2) * 95 - 40, cy = r * 165 - 40; ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](cx + 92 * Math.cos(a), cy + 92 * Math.sin(a)); }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function logo(ctx, x, y, s) {
+  ctx.save(); ctx.textAlign = 'center'; ctx.font = `italic ${160 * s}px "Arial Black", Arial`;
+  ctx.setTransform(1, 0, -0.18, 1, x + 0.18 * y, y);
+  ctx.fillStyle = cromo(ctx, -130 * s, 0, false); ctx.fillText('F', -48 * s, 0);
+  ctx.fillStyle = cromo(ctx, -130 * s, 0, true); ctx.fillText('D', 58 * s, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `${42 * s}px "Arial Black", Arial`; ctx.fillStyle = cromo(ctx, y + 10 * s, y + 52 * s, false); ctx.fillText('PERFORMANCE', x, y + 50 * s);
+  ctx.font = `italic bold ${20 * s}px "Segoe UI", Arial`; ctx.fillStyle = '#8FC1FF'; ctx.fillText('L U X U R Y   C A R S', x, y + 80 * s);
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function partir(ctx, txt, max) {
+  const partes = txt.split('  ·  '), out = []; let l = '';
+  for (const p of partes) { const t = l ? l + '  ·  ' + p : p; if (ctx.measureText(t).width > max && l) { out.push(l); l = p; } else l = t; }
+  if (l) out.push(l); return out;
+}
+function recortar(ctx, t, max) { while (ctx.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t; }
+
+function comprobante(enviar) {
+  const nums = [...sel].filter((n) => datos[n]).sort((a, b) => a - b);
+  if (!nums.length) return;
+  const d = datos[nums[0]], W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const bg = ctx.createRadialGradient(W / 2, 250, 50, W / 2, 400, 1100); bg.addColorStop(0, '#10203F'); bg.addColorStop(.6, '#05070D'); bg.addColorStop(1, '#000');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); hexagonos(ctx, .10);
+  ctx.strokeStyle = '#2F7BFF'; ctx.lineWidth = 4; ctx.shadowColor = 'rgba(47,123,255,.6)'; ctx.shadowBlur = 25; roundRect(ctx, 40, 40, W - 80, H - 80, 34); ctx.stroke(); ctx.shadowBlur = 0;
+  logo(ctx, W / 2, 230, 1);
+  ctx.textAlign = 'center';
+  ctx.font = '30px "Arial Black", Arial'; ctx.fillStyle = '#8FC1FF'; ctx.fillText('COMPROBANTE DE PARTICIPACIÓN', W / 2, 370);
+  ctx.font = 'bold 34px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3'; ctx.fillText('Sorteo de dos kits Vonixx', W / 2, 420);
+  const txt = nums.map(n3).join('  ·  ');
+  ctx.font = '30px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 470, 500, false); ctx.fillText(nums.length === 1 ? 'TU NÚMERO' : 'TUS NÚMEROS', W / 2, 495);
+  let fs = nums.length === 1 ? 230 : 150, lineas;
+  for (;;) { ctx.font = `${fs}px "Arial Black", Arial`; lineas = partir(ctx, txt, W - 180); if (lineas.length * fs * 1.1 <= 260 || fs <= 36) break; fs -= 6; }
+  const alto = lineas.length * fs * 1.1, yN = 515 + (265 - alto) / 2 + fs * 0.85;
+  lineas.forEach((l, i) => { const y = yN + i * fs * 1.1; ctx.fillStyle = cromo(ctx, y - fs * .8, y, true); ctx.shadowColor = 'rgba(47,123,255,.6)'; ctx.shadowBlur = 30; ctx.fillText(l, W / 2, y); });
+  ctx.shadowBlur = 0;
+  const yD = 860;
+  ctx.fillStyle = 'rgba(13,21,38,.9)'; roundRect(ctx, 110, yD - 60, W - 220, 230, 22); ctx.fill();
+  ctx.strokeStyle = '#22355C'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = 'bold 26px "Segoe UI", Arial'; ctx.fillStyle = '#8A9BB8'; ctx.fillText('A NOMBRE DE', W / 2, yD - 15);
+  let fn = 48; do { ctx.font = `${fn}px "Arial Black", Arial`; fn -= 2; } while (ctx.measureText(d.nombre.toUpperCase()).width > W - 280 && fn > 30);
+  ctx.fillStyle = '#fff'; ctx.fillText(recortar(ctx, d.nombre.toUpperCase(), W - 280), W / 2, yD + 45);
+  ctx.font = 'bold 28px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3';
+  ctx.fillText(`${nums.length} × $3.500 = ${pesos(nums.length * PRECIO)}  ·  ${new Date(d.fecha).toLocaleDateString('es-AR')}`, W / 2, yD + 100);
+  ctx.font = 'bold 24px "Segoe UI", Arial'; ctx.fillStyle = '#8A9BB8'; ctx.fillText('Código ' + (d.codigo || ''), W / 2, yD + 140);
+  const pagado = nums.every((n) => datos[n].estado === 'pag');
+  ctx.save(); ctx.translate(W - 205, 185); ctx.rotate(-0.22);
+  ctx.strokeStyle = pagado ? '#25D366' : '#FFC53D'; ctx.lineWidth = 6; roundRect(ctx, -130, -44, 260, 88, 14); ctx.stroke();
+  ctx.font = (pagado ? '44px' : '36px') + ' "Arial Black", Arial'; ctx.fillStyle = pagado ? '#25D366' : '#FFC53D'; ctx.textAlign = 'center'; ctx.fillText(pagado ? 'PAGADO' : 'RESERVADO', 0, 15);
+  ctx.restore();
+  ctx.textAlign = 'center';
+  ctx.font = '30px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 1130, 1160, false); ctx.fillText('SORTEO', W / 2, 1160);
+  ctx.font = 'italic 62px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 1170, 1225, true); ctx.fillText('1° DE ENERO 2027', W / 2, 1228);
+  ctx.font = 'bold 26px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3'; ctx.fillText('EN VIVO POR INSTAGRAM · ¡MUCHA SUERTE!', W / 2, 1272);
+
+  const msg = `¡Hola ${d.nombre.split(' ')[0]}! 🙌 Gracias por participar del sorteo de FD Performance.\n` +
+    `${nums.length === 1 ? 'Tu número es el' : 'Tus números son'} *${nums.map(n3).join(', ')}* (${pesos(nums.length * PRECIO)}): ${pagado ? 'pago confirmado ✅' : 'queda reservado hasta que nos pases el pago'}.\n` +
+    `Sorteamos el *1° de enero de 2027* en vivo por Instagram. ¡Mucha suerte! 🍀\nVer el tablero: ${location.origin + location.pathname}`;
+  const nombreArchivo = `comprobante-${nums.map(n3).join('-')}-${d.nombre.replace(/\s+/g, '_')}.png`;
+  cv.toBlob(async (b) => {
+    const archivo = new File([b], nombreArchivo, {type: 'image/png'});
+    // En el celular: se comparte la imagen con el mensaje directo a WhatsApp
+    if (enviar && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [archivo]})) {
+      try { await navigator.share({files: [archivo], text: msg}); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombreArchivo; a.click();
+    if (enviar) {
+      const tel = telWA(d.tel);
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
+      avisar('Comprobante bajado: adjuntalo en el chat');
+    }
+  }, 'image/png');
+}
+function telWA(t) {
+  let d = (t || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('54')) return d.startsWith('549') ? d : '549' + d.slice(2);
+  d = d.replace(/^0/, '');
+  if (d.length === 12 && d.slice(2, 4) === '15') d = d.slice(0, 2) + d.slice(4);
+  return '549' + d;
+}
+
+// ===== Tablero para historia (1080x1920) =====
+function bajarTablero() {
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  const bg = ctx.createRadialGradient(W / 2, 200, 50, W / 2, 500, 1400); bg.addColorStop(0, '#10203F'); bg.addColorStop(.55, '#05070D'); bg.addColorStop(1, '#000');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); hexagonos(ctx, .08);
+  logo(ctx, 250, 150, .75);
+  ctx.textAlign = 'left'; ctx.font = 'italic 76px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 60, 130, false); ctx.fillText('ELEGÍ TU', 450, 130);
+  ctx.font = 'italic 94px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 140, 225, true); ctx.fillText('NÚMERO', 450, 225);
+  ctx.fillStyle = '#2F7BFF'; roundRect(ctx, 190, 262, 270, 78, 14); ctx.fill();
+  ctx.font = '50px "Arial Black", Arial'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('$3.500', 305, 320); ctx.font = '22px "Arial Black", Arial'; ctx.fillText('c/u', 425, 320);
+  ctx.textAlign = 'left'; ctx.font = 'bold 30px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3'; ctx.fillText('SORTEO 1° DE ENERO 2027', 490, 292);
+  ctx.fillStyle = '#8FC1FF'; ctx.font = 'bold 26px "Segoe UI", Arial'; ctx.fillText('EN VIVO POR INSTAGRAM', 490, 328);
+  const cols = 15, s = 68, x0 = (W - cols * s) / 2, y0 = 370;
+  ctx.textAlign = 'center';
+  for (let n = 1; n <= TOTAL; n++) {
+    const i = n - 1, x = x0 + (i % cols) * s + 3, y = y0 + Math.floor(i / cols) * s + 3, v = !!datos[n];
+    ctx.fillStyle = v ? 'rgba(40,8,12,.9)' : 'rgba(20,40,85,.85)'; roundRect(ctx, x, y, s - 6, s - 6, 10); ctx.fill();
+    ctx.strokeStyle = v ? '#7A1E2A' : 'rgba(90,150,255,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = '24px "Arial Black", Arial'; ctx.fillStyle = v ? '#6B4A50' : '#F2F6FF'; ctx.fillText(n3(n), x + (s - 6) / 2, y + (s - 6) / 2 + 9);
+    if (v) { ctx.strokeStyle = '#FF3B4E'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 8, y + 8); ctx.lineTo(x + s - 14, y + s - 14); ctx.moveTo(x + s - 14, y + 8); ctx.lineTo(x + 8, y + s - 14); ctx.stroke(); }
+  }
+  const quedan = TOTAL - Object.keys(datos).length;
+  ctx.font = 'bold 30px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3'; ctx.fillText(`✕ Vendido      ·      Quedan ${quedan}`, W / 2, y0 + 20 * s + 50);
+  ctx.fillStyle = '#25D366'; roundRect(ctx, 150, H - 150, W - 300, 84, 42); ctx.fill();
+  ctx.font = '38px "Arial Black", Arial'; ctx.fillStyle = '#fff'; ctx.fillText('PEDÍ TU NÚMERO POR WHATSAPP', W / 2, H - 94);
+  cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tablero-fd-quedan-${quedan}.png`; a.click(); }, 'image/png');
+}
+
+// ===== Planilla =====
+function exportarCSV() {
+  const filas = [['Número', 'Nombre', 'WhatsApp', 'Estado', 'Medio de pago', 'Vendedor', 'Fecha', 'Código', 'Nota']];
+  for (let n = 1; n <= TOTAL; n++) { const d = datos[n]; filas.push(d ? [n3(n), d.nombre, d.tel, d.estado === 'pag' ? 'Pagado' : 'Reservado', d.medio, d.vendedor, new Date(d.fecha).toLocaleString('es-AR'), d.codigo, d.nota] : [n3(n), '', '', 'Libre', '', '', '', '', '']); }
+  const csv = '﻿' + filas.map((f) => f.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = `sorteo-fd-ventas-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+// ===== Arranque =====
+let reloj = null;
+function iniciar() {
+  armarPagina(); pintarGrilla(); pintarStats(); panel(); refrescar(false);
+  clearInterval(reloj); reloj = setInterval(() => { if (!document.hidden) refrescar(true); }, modoVendedor() ? 15000 : 90000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(true); });
+iniciar();
+</script>
+</body>
+</html>
