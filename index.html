@@ -219,7 +219,7 @@ function panel() {
     <select id="fMedio">${['Transferencia', 'Mercado Pago', 'Efectivo'].map((m) => `<option ${d.medio === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
     <label>Nota</label><input id="fNota" value="${esc(d.nota)}" placeholder="Opcional">
     <div class="fila"><button class="azul" id="bGuardar" onclick="guardarVenta()">💾 Guardar</button>${vendidos ? '<button class="rojo" onclick="liberar()">Liberar</button>' : ''}</div>
-    ${vendidos ? `<div class="fila"><button class="verde" onclick="comprobante(true)">🧾 Comprobante + WhatsApp</button></div><div class="fila"><button onclick="comprobante(false)">⬇ Solo bajar comprobante</button></div>` : ''}
+    ${vendidos ? `<div class="fila"><button class="verde" onclick="comprobante(true)">📲 Mandarle su número por WhatsApp</button></div><div class="fila"><button onclick="copiarLink()">🔗 Copiar su link</button><button onclick="comprobante(false)">⬇ Imagen</button></div>` : ''}
     ${listaCompradores()}`;
 }
 function listaCompradores() {
@@ -250,10 +250,15 @@ async function conBoton(fn) {
   document.querySelectorAll('.panel button').forEach((b) => b.disabled = false);
 }
 async function publicarVendidos() {
-  const vendidos = Object.keys(datos).map(Number).sort((a, b) => a - b);
+  const vendidos = Object.keys(datos).map(Number).sort((a, b) => a - b), tickets = {}, grupos = {};
+  for (const [n, d] of Object.entries(datos)) (grupos[claveDe(d)] = grupos[claveDe(d)] || []).push(+n);
+  for (const ns of Object.values(grupos)) {
+    ns.sort((a, b) => a - b); const d = datos[ns[0]]; if (!d.codigo) continue;
+    tickets[await huella(d.codigo)] = {nombre: nombreCorto(d.nombre), nums: ns, estado: ns.every((n) => datos[n].estado === 'pag') ? 'pag' : 'res', fecha: d.fecha};
+  }
   for (let i = 0; i < 4; i++) {
     const {sha} = await leer(WEB, 'vendidos.json');
-    if (await escribir(WEB, 'vendidos.json', {vendidos, actualizado: new Date().toISOString()}, sha, `Tablero: quedan ${TOTAL - vendidos.length}`)) return;
+    if (await escribir(WEB, 'vendidos.json', {vendidos, tickets, actualizado: new Date().toISOString()}, sha, `Tablero: quedan ${TOTAL - vendidos.length}`)) return;
   }
 }
 function guardarVenta() {
@@ -269,10 +274,10 @@ function guardarVenta() {
         alert(`El ${choque.map(n3).join(', ')} ya lo vendió ${o.vendedor || 'otro vendedor'} a ${o.nombre}. Elegí otro número.`);
         choque.forEach((n) => sel.delete(n)); pintarGrilla(); pintarStats(); panel(); return;
       }
-      const ahora = new Date().toISOString();
+      const ahora = new Date().toISOString(), cod = nums.map((n) => datos[n] && datos[n].codigo).find(Boolean) || codigo();
       for (const n of nums) {
         const viejo = datos[n] || {};
-        datos[n] = {nombre, tel, estado, medio, nota, fecha: viejo.fecha || ahora, codigo: viejo.codigo || codigo(n, nombre), vendedor: viejo.vendedor || VENDEDOR, actualizado: ahora, por: VENDEDOR};
+        datos[n] = {nombre, tel, estado, medio, nota, fecha: viejo.fecha || ahora, codigo: viejo.codigo || cod, vendedor: viejo.vendedor || VENDEDOR, actualizado: ahora, por: VENDEDOR};
       }
       if (await escribir(DATOS, 'ventas.json', datos, shaDatos, `${estado === 'pag' ? 'Pagado' : 'Reserva'} ${nums.map(n3).join(',')} · ${nombre} · ${VENDEDOR}`)) {
         await publicarVendidos();
@@ -296,10 +301,10 @@ function liberar() {
     throw new Error('No se pudo liberar: probá de nuevo.');
   });
 }
-function codigo(n, nombre) {
-  let h = 2166136261; for (const c of n + nombre + Date.now() + Math.random()) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return 'FD-' + (h >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
-}
+function codigo() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return 'FD-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => a[b % 32]).join(''); }
+async function huella(cod) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(cod).toUpperCase().trim())); return [...new Uint8Array(h)].slice(0, 10).map((b) => b.toString(16).padStart(2, '0')).join(''); }
+const nombreCorto = (s) => { const p = String(s || '').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0].toUpperCase() + '.' : ''); };
+const linkDe = (cod) => location.origin + location.pathname + '?t=' + encodeURIComponent(cod);
 
 // ===== Ingreso de vendedores (el token viaja cifrado con la clave del equipo) =====
 async function derivar(clave, sal) {
@@ -401,10 +406,8 @@ function partir(ctx, txt, max) {
 }
 function recortar(ctx, t, max) { while (ctx.measureText(t).width > max && t.length > 3) t = t.slice(0, -2); return t; }
 
-function comprobante(enviar) {
-  const nums = [...sel].filter((n) => datos[n]).sort((a, b) => a - b);
-  if (!nums.length) return;
-  const d = datos[nums[0]], W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+function dibujarComprobante(t) {
+  const nums = t.nums, d = t, W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   const bg = ctx.createRadialGradient(W / 2, 250, 50, W / 2, 400, 1100); bg.addColorStop(0, '#10203F'); bg.addColorStop(.6, '#05070D'); bg.addColorStop(1, '#000');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); hexagonos(ctx, .10);
@@ -429,7 +432,7 @@ function comprobante(enviar) {
   ctx.font = 'bold 28px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3';
   ctx.fillText(`${nums.length} × $3.500 = ${pesos(nums.length * PRECIO)}  ·  ${new Date(d.fecha).toLocaleDateString('es-AR')}`, W / 2, yD + 100);
   ctx.font = 'bold 24px "Segoe UI", Arial'; ctx.fillStyle = '#8A9BB8'; ctx.fillText('Código ' + (d.codigo || ''), W / 2, yD + 140);
-  const pagado = nums.every((n) => datos[n].estado === 'pag');
+  const pagado = t.pagado;
   ctx.save(); ctx.translate(W - 205, 185); ctx.rotate(-0.22);
   ctx.strokeStyle = pagado ? '#25D366' : '#FFC53D'; ctx.lineWidth = 6; roundRect(ctx, -130, -44, 260, 88, 14); ctx.stroke();
   ctx.font = (pagado ? '44px' : '36px') + ' "Arial Black", Arial'; ctx.fillStyle = pagado ? '#25D366' : '#FFC53D'; ctx.textAlign = 'center'; ctx.fillText(pagado ? 'PAGADO' : 'RESERVADO', 0, 15);
@@ -439,23 +442,41 @@ function comprobante(enviar) {
   ctx.font = 'italic 62px "Arial Black", Arial'; ctx.fillStyle = cromo(ctx, 1170, 1225, true); ctx.fillText('1° DE ENERO 2027', W / 2, 1228);
   ctx.font = 'bold 26px "Segoe UI", Arial'; ctx.fillStyle = '#DDE6F3'; ctx.fillText('EN VIVO POR INSTAGRAM · ¡MUCHA SUERTE!', W / 2, 1272);
 
-  const msg = `¡Hola ${d.nombre.split(' ')[0]}! 🙌 Gracias por participar del sorteo de FD Performance.\n` +
-    `${nums.length === 1 ? 'Tu número es el' : 'Tus números son'} *${nums.map(n3).join(', ')}* (${pesos(nums.length * PRECIO)}): ${pagado ? 'pago confirmado ✅' : 'queda reservado hasta que nos pases el pago'}.\n` +
-    `Sorteamos el *1° de enero de 2027* en vivo por Instagram. ¡Mucha suerte! 🍀\nVer el tablero: ${location.origin + location.pathname}`;
-  const nombreArchivo = `comprobante-${nums.map(n3).join('-')}-${d.nombre.replace(/\s+/g, '_')}.png`;
-  cv.toBlob(async (b) => {
-    const archivo = new File([b], nombreArchivo, {type: 'image/png'});
-    // En el celular: se comparte la imagen con el mensaje directo a WhatsApp
-    if (enviar && matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [archivo]})) {
-      try { await navigator.share({files: [archivo], text: msg}); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombreArchivo; a.click();
-    if (enviar) {
-      const tel = telWA(d.tel);
-      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank');
-      avisar('Comprobante bajado: adjuntalo en el chat');
-    }
-  }, 'image/png');
+  return cv;
+}
+function compraSel() {
+  const prim = [...sel].find((n) => datos[n]); if (!prim) return null;
+  const nums = numerosDe(claveDe(datos[prim])), d = datos[nums[0]];
+  return {nombre: d.nombre, tel: d.tel, nums, pagado: nums.every((n) => datos[n].estado === 'pag'), fecha: d.fecha, codigo: d.codigo};
+}
+function comprobante(enviar) {
+  const c = compraSel(); if (!c) return;
+  if (enviar) {
+    const msg = `¡Hola ${c.nombre.split(' ')[0]}! 🙌 Gracias por participar del sorteo de FD Performance.\n` +
+      `${c.nums.length === 1 ? 'Tu número es el' : 'Tus números son'} *${c.nums.map(n3).join(', ')}* (${pesos(c.nums.length * PRECIO)}): ${c.pagado ? 'pago confirmado ✅' : 'queda reservado hasta que nos pases el pago'}.\n\n` +
+      `Acá tenés tu comprobante, guardalo 👇\n${linkDe(c.codigo)}\n\nSorteamos el *1° de enero de 2027* en vivo por Instagram. ¡Mucha suerte! 🍀`;
+    window.open(`https://wa.me/${telWA(c.tel)}?text=${encodeURIComponent(msg)}`, '_blank');
+    return;
+  }
+  dibujarComprobante(c).toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `comprobante-${c.nums.map(n3).join('-')}-${c.nombre.replace(/\s+/g, '_')}.png`; a.click(); }, 'image/png');
+}
+async function copiarLink() {
+  const c = compraSel(); if (!c) return;
+  try { await navigator.clipboard.writeText(linkDe(c.codigo)); avisar('Link copiado: pegalo en el chat'); } catch (e) { prompt('Copiá el link:', linkDe(c.codigo)); }
+}
+
+// ===== Vista del comprador (?t=CODIGO) =====
+async function verTicket(cod) {
+  const m = document.querySelector('main'); m.style.display = 'block'; m.innerHTML = '<div class="vacio" style="text-align:center;padding:40px">Buscando tu comprobante…</div>';
+  let pub = null;
+  try { pub = (await leer(WEB, 'vendidos.json', '')).json; } catch (e) { try { pub = await (await fetch('vendidos.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch (e2) {} }
+  const t = pub && pub.tickets && pub.tickets[await huella(cod)];
+  if (!t) { m.innerHTML = `<div class="panel" style="max-width:480px;margin:0 auto;position:static"><h2>No encontramos ese comprobante</h2><div class="vacio">Revisá que el link esté completo o escribinos por WhatsApp.</div><div class="fila"><button class="azul" onclick="location.href=location.pathname">Ver el tablero</button></div></div>`; return; }
+  const url = dibujarComprobante({nombre: t.nombre, nums: t.nums, pagado: t.estado === 'pag', fecha: t.fecha, codigo: String(cod).toUpperCase()}).toDataURL('image/png');
+  m.innerHTML = `<div style="max-width:520px;margin:0 auto">
+    <img src="${url}" alt="Tu comprobante" style="width:100%;border-radius:18px;display:block;box-shadow:0 0 40px rgba(47,123,255,.25)">
+    <div class="fila"><a download="mi-numero-fd-performance.png" href="${url}" style="flex:1"><button class="azul" style="width:100%">⬇ Guardar imagen</button></a><button onclick="location.href=location.pathname">Ver el tablero</button></div>
+    <div class="vacio" style="text-align:center;margin-top:14px">${t.estado === 'pag' ? '' : 'Tu número queda reservado hasta que se confirme el pago. Este mismo link se actualiza cuando pagás.'}</div></div>`;
 }
 function telWA(t) {
   let d = (t || '').replace(/\D/g, '');
@@ -505,11 +526,13 @@ function exportarCSV() {
 // ===== Arranque =====
 let reloj = null;
 function iniciar() {
-  armarPagina(); pintarGrilla(); pintarStats(); panel(); refrescar(false);
+  armarPagina(); pintarGrilla(); pintarStats(); panel();
+  refrescar(false).then(async () => { if (!modoVendedor()) return; try { const {json} = await leer(WEB, 'vendidos.json'); if (json && !json.tickets && Object.keys(datos).length) await publicarVendidos(); } catch (e) {} });
   clearInterval(reloj); reloj = setInterval(() => { if (!document.hidden) refrescar(true); }, modoVendedor() ? 15000 : 90000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(true); });
-iniciar();
+const TICKET = new URLSearchParams(location.search).get('t');
+if (TICKET) { $('stats').innerHTML = ''; $('pie').innerHTML = ''; verTicket(TICKET); }
+else { document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(true); }); iniciar(); }
 </script>
 </body>
 </html>
