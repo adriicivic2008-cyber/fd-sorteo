@@ -1,1 +1,18 @@
-{"vendidos": [], "actualizado": null}
+{
+ "vendidos": [
+  8,
+  22
+ ],
+ "tickets": {
+  "a1edd22c2f2cfbd012d7": {
+   "nombre": "Kamila M.",
+   "nums": [
+    8,
+    22
+   ],
+   "estado": "pag",
+   "fecha": "2026-12-10T15:54:45.181Z"
+  }
+ },
+ "actualizado": "2026-12-10T15:54:47.715Z"
+}
