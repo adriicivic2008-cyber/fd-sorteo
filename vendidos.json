@@ -1,6 +1,8 @@
 {
  "vendidos": [
   8,
+  11,
+  15,
   22
  ],
  "tickets": {
@@ -12,7 +14,16 @@
    ],
    "estado": "pag",
    "fecha": "2026-12-10T15:54:45.181Z"
+  },
+  "52c15bf03a2e8ff4171d": {
+   "nombre": "Thiago",
+   "nums": [
+    11,
+    15
+   ],
+   "estado": "pag",
+   "fecha": "2026-12-10T23:37:36.998Z"
   }
  },
- "actualizado": "2026-12-10T15:54:47.715Z"
+ "actualizado": "2026-12-10T23:37:38.648Z"
 }
