@@ -7,9 +7,20 @@
   17,
   22,
   25,
+  33,
+  60,
   250
  ],
  "tickets": {
+  "16eec93f4fd90084ba0c": {
+   "nombre": "Estela",
+   "nums": [
+    33,
+    60
+   ],
+   "estado": "pag",
+   "fecha": "2026-12-11T17:43:24.982Z"
+  },
   "a1edd22c2f2cfbd012d7": {
    "nombre": "Kamila M.",
    "nums": [
@@ -54,5 +65,5 @@
    "fecha": "2026-12-11T17:18:23.356Z"
   }
  },
- "actualizado": "2026-12-11T17:18:25.557Z"
+ "actualizado": "2026-12-11T17:43:26.927Z"
 }
